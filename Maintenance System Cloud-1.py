@@ -32,11 +32,21 @@ def get_secret(key_name, default=""):
     return os.getenv(key_name, default)
 
 SUPABASE_URL = get_secret("SUPABASE_URL")
-SUPABASE_KEY = get_secret("SUPABASE_KEY")
+# Server-only key; never fall back to the public/publishable key.
+SUPABASE_KEY = get_secret("SUPABASE_SECRET_KEY")
 LINE_ACCESS_TOKEN = get_secret("LINE_ACCESS_TOKEN")
 LINE_TARGET_ID = get_secret("LINE_TARGET_ID")
 BOSS_PASSWORD = get_secret("BOSS_PASSWORD")
 BIGBOSS_PASSWORD = get_secret("BIGBOSS_PASSWORD")
+
+st.set_page_config(page_title="Smart Factory PM SYSTEM", page_icon="🔧", layout="wide")
+
+
+# QR technician access remains unchanged; no app password gate.
+if not str(SUPABASE_KEY).startswith("sb_secret_"):
+    st.error("กรุณาตั้ง SUPABASE_SECRET_KEY เป็น Secret key ของโปรเจกต์นี้ใน Streamlit Secrets")
+    st.stop()
+
 
 @st.cache_resource
 def init_supabase():
@@ -45,7 +55,7 @@ def init_supabase():
             return None
         return create_client(SUPABASE_URL, SUPABASE_KEY)
     except Exception as e:
-        print(f"Supabase init error: {e}")
+        print(f"Supabase init error: {type(e).__name__}")
         return None
 
 supabase = init_supabase()
@@ -1283,7 +1293,7 @@ th {{ background:#e9edf2; text-align:center; }}
 <script>function printIssueReport() {{ const w=window.open('', '_blank'); if(!w){{alert('กรุณาอนุญาต Pop-up ของเว็บไซต์ก่อนสั่งพิมพ์ PDF');return;}} w.document.open();w.document.write({document_json});w.document.close();w.onload=()=>{{w.focus();w.print();}}; }}</script>"""
 
 # --- 3. UI NAVIGATION SIDEBAR & QUERY PARAMETERS ---
-st.set_page_config(page_title="Smart Factory PM SYSTEM", page_icon="🔧", layout="wide")
+# Page configuration and access check run before database initialization.
 
 query_params = st.query_params
 raw_role = query_params.get("role", "tech")
